@@ -1,6 +1,6 @@
 {
     "img":[
-        "img/",
+        "img/1.jpg",
         "img/",
         "img/",
         "img/",
@@ -8,7 +8,7 @@
         "img/"
     ],
     "link":[
-        {"title":"", "url":""},
+        {"title":"Youtube", "url":"https://www.youtube.com/@FRC-6998Unipards"},
         {"title":"", "url":""},
         {"title":"", "url":""}
     ]

@@ -172,9 +172,8 @@ export default async function TeamIntroPage({
           <div className="team-intro-hero-copy">
             <p className="team-intro-eyebrow"><span /> FRC TEAM PROFILE · {teamId}</p>
             <h1 id="team-intro-title">
-              <span>MEET THE</span>
-              <strong>TEAM</strong>
-              <b>#{teamId}</b>
+              <span>MEET THE TEAM</span>
+              <strong>{teamId}</strong>
             </h1>
             <p className="team-intro-tagline">每一支隊伍，都有自己的故事。</p>
             <Link className="team-intro-hero-link" href={`/team/${teamId}`}>
@@ -197,7 +196,31 @@ export default async function TeamIntroPage({
             <span className="team-intro-section-sticker" aria-hidden="true">✳</span>
           </div>
           <article className="team-intro-markdown" id="team-intro-story-title">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                img({ src, alt }) {
+                  if (typeof src !== 'string' || !src) return null;
+
+                  const imageSrc = /^(https?:|data:|\/)/i.test(src)
+                    ? src
+                    : `/team-data/${teamId}/${src.replace(/^\.\/+/, '').split('/').map(encodeURIComponent).join('/')}`;
+
+                  return (
+                    <Image
+                      className="team-intro-markdown-image"
+                      src={imageSrc}
+                      alt={alt ?? ''}
+                      width={1200}
+                      height={900}
+                      unoptimized
+                    />
+                  );
+                },
+              }}
+            >
+              {markdown}
+            </ReactMarkdown>
           </article>
         </section>
 
@@ -211,7 +234,7 @@ export default async function TeamIntroPage({
               <span className="team-intro-gallery-count">{String(images.length).padStart(2, '0')} PHOTOS</span>
             </div>
             <div className="team-intro-gallery">
-              {images.map((imagePath, index) => {
+              {images.map((imagePath) => {
                 const imageUrl = `/team-data/${teamId}/${imagePath
                   .split('/')
                   .map((segment) => encodeURIComponent(segment))
@@ -230,7 +253,6 @@ export default async function TeamIntroPage({
                         unoptimized
                       />
                     </div>
-                    <figcaption><span>PHOTO {String(index + 1).padStart(2, '0')}</span>{alt}</figcaption>
                   </figure>
                 );
               })}
