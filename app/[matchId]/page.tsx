@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import DashboardHeader from '../components/dashboard-header';
 import { normalizeEventData, type EventData } from '../lib/event-data';
 
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/your_gas_deploy_id/exec';
 const CACHE_KEY = 'nks_event_cache_v1';
 const LAST_FETCH_KEY = 'nks_event_last_fetch_v1';
 
@@ -57,21 +56,23 @@ export default function MatchDetailPage() {
   const [fetchedData, setFetchedData] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const apiUrl = process.env.NEXT_PUBLIC_GAS_API_URL || DEFAULT_GAS_URL;
+  const clientApiKey = process.env.NEXT_PUBLIC_CLIENT_API_KEY;
   const data = fetchedData ?? cachedData;
 
   useEffect(() => {
     if (cachedData) return;
-    if (!apiUrl || apiUrl.includes('your_gas_deploy_id')) {
-      return;
-    }
 
     let active = true;
     const fetchData = async () => {
       try {
-        const res = await fetch(apiUrl, { method: 'GET', redirect: 'follow' });
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-        const payload = await res.json();
+        const res = await fetch('/api/status', {
+          headers: { 'x-client-key': clientApiKey || '' },
+        });
+        if (!res.ok) {
+          if (res.status === 401) throw new Error('401 Unauthorized: 金鑰不正確');
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        const payload: unknown = await res.json();
         const nextData = normalizeEventData(payload);
         if (!active) return;
         setFetchedData(nextData);
@@ -79,7 +80,7 @@ export default function MatchDetailPage() {
       } catch (err) {
         if (active) {
           console.error('Failed to fetch match detail data:', err);
-          setErrorMsg('無法載入比賽詳細資訊。');
+          setErrorMsg(err instanceof Error ? err.message : '無法載入比賽詳細資訊。');
         }
       } finally {
         if (active) setLoading(false);
@@ -90,7 +91,7 @@ export default function MatchDetailPage() {
     return () => {
       active = false;
     };
-  }, [apiUrl, cachedData]);
+  }, [cachedData, clientApiKey]);
 
   const matchId = decodeURIComponent(String(params?.matchId ?? ''));
 
@@ -98,19 +99,6 @@ export default function MatchDetailPage() {
     if (!data?.matches.length) return null;
     return data.matches.find((match) => match.Match_Number.trim().toUpperCase() === matchId.trim().toUpperCase()) ?? null;
   }, [data, matchId]);
-
-  if ((!apiUrl || apiUrl.includes('your_gas_deploy_id')) && !data) {
-    return (
-      <main className="dashboard-state">
-        <div className="state-card state-error">
-          <span className="state-kicker">資料來源尚未設定</span>
-          <h1>無法載入比賽資訊</h1>
-          <p>請先設定賽事資料來源，再查看比賽詳情。</p>
-          <Link className="state-return" href="/">返回賽事總覽</Link>
-        </div>
-      </main>
-    );
-  }
 
   if (loading && !data) {
     return (
