@@ -3757,6 +3757,41 @@ input:focus-visible {
   padding: 8px 18px;
 }
 
+.match-source-data-panel {
+  margin-top: 20px;
+}
+
+.match-source-data-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 8px 18px 18px;
+}
+
+.match-source-data-field {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--site-carbon);
+  border-radius: 14px;
+  background: var(--site-white);
+}
+
+.match-source-data-field dt {
+  color: #444;
+  font-size: 11px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.match-source-data-field dd {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .result-stat {
   border-color: #bbb;
 }

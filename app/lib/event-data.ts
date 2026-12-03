@@ -23,6 +23,7 @@ export interface MatchRecord extends EventRecord {
 
 export interface EventData {
   matches: MatchRecord[];
+  matchSources: EventRecord[];
   rankings: EventRecord[];
   alliance: EventRecord[];
   awards: EventRecord[];
@@ -31,6 +32,7 @@ export interface EventData {
 
 const EMPTY_EVENT_DATA: EventData = {
   matches: [],
+  matchSources: [],
   rankings: [],
   alliance: [],
   awards: [],
@@ -128,8 +130,10 @@ export const normalizeEventData = (payload: unknown): EventData => {
   const record = unwrapEventPayload(payload);
   if (!record) return EMPTY_EVENT_DATA;
 
+  const matchSources = getArray(record, ['matches', 'match', 'match_results', 'schedule']);
   return {
-    matches: getArray(record, ['matches', 'match', 'match_results', 'schedule']).map(normalizeMatch),
+    matches: matchSources.map(normalizeMatch),
+    matchSources,
     rankings: getArray(record, ['rankings', 'ranking', 'team_rankings']),
     alliance: getArray(record, ['alliance', 'alliances']),
     awards: getArray(record, ['awards', 'award']),
