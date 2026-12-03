@@ -54,14 +54,15 @@ export default function MatchDetailPage() {
     }
   }, [cachedSnapshot]);
   const [fetchedData, setFetchedData] = useState<EventData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadedMatchId, setLoadedMatchId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<{ matchId: string; message: string } | null>(null);
   const clientApiKey = process.env.NEXT_PUBLIC_CLIENT_API_KEY;
   const data = fetchedData ?? cachedData;
+  const matchId = decodeURIComponent(String(params?.matchId ?? ''));
+  const loading = loadedMatchId !== matchId;
+  const errorMsg = requestError?.matchId === matchId ? requestError.message : null;
 
   useEffect(() => {
-    if (cachedData) return;
-
     let active = true;
     const fetchData = async () => {
       try {
@@ -76,14 +77,18 @@ export default function MatchDetailPage() {
         const nextData = normalizeEventData(payload);
         if (!active) return;
         setFetchedData(nextData);
+        setRequestError(null);
         writeCachedData(payload);
       } catch (err) {
         if (active) {
           console.error('Failed to fetch match detail data:', err);
-          setErrorMsg(err instanceof Error ? err.message : '無法載入比賽詳細資訊。');
+          setRequestError({
+            matchId,
+            message: err instanceof Error ? err.message : '無法載入比賽詳細資訊。',
+          });
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) setLoadedMatchId(matchId);
       }
     };
 
@@ -91,16 +96,14 @@ export default function MatchDetailPage() {
     return () => {
       active = false;
     };
-  }, [cachedData, clientApiKey]);
-
-  const matchId = decodeURIComponent(String(params?.matchId ?? ''));
+  }, [clientApiKey, matchId]);
 
   const selectedMatch = useMemo(() => {
     if (!data?.matches.length) return null;
     return data.matches.find((match) => match.Match_Number.trim().toUpperCase() === matchId.trim().toUpperCase()) ?? null;
   }, [data, matchId]);
 
-  if (loading && !data) {
+  if (loading && !selectedMatch) {
     return (
       <main className="dashboard-state">
         <div className="state-card"><span className="loading-mark" aria-hidden="true" /><p>正在載入比賽資訊...</p></div>
@@ -108,7 +111,7 @@ export default function MatchDetailPage() {
     );
   }
 
-  if (errorMsg && !data) {
+  if (errorMsg && !selectedMatch) {
     return (
       <main className="dashboard-state">
         <div className="state-card state-error">

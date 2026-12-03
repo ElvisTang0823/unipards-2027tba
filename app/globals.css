@@ -3171,6 +3171,8 @@ input:focus-visible {
 }
 
 .nav-admin {
+  display: flex;
+  align-items: center;
   margin-left: 0;
   padding: 0 14px;
 }
