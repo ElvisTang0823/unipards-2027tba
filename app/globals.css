@@ -3804,6 +3804,14 @@ input:focus-visible {
   gap: 14px;
 }
 
+.team-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .dashboard-shell .team-summary-card {
   min-height: 120px;
   padding: 16px;

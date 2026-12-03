@@ -131,7 +131,10 @@ export default function TeamPage() {
             <h1>#{teamNumber}</h1>
             {teamName && <p className="team-display-name">{teamName}</p>}
           </div>
-          <Link className="back-link" href="/">← 返回賽事總覽</Link>
+          <div className="team-page-actions">
+            <Link className="back-link" href={`/team/${encodeURIComponent(teamNumber)}/intro`}>隊伍介紹 ↗</Link>
+            <Link className="back-link" href="/">← 返回賽事總覽</Link>
+          </div>
         </div>
 
         <section className="team-summary-grid" aria-label="隊伍賽事摘要">
