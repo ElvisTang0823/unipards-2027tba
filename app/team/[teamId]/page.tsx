@@ -7,8 +7,6 @@ import DashboardHeader from '../../components/dashboard-header';
 import DataTable from '../../components/data-table';
 import { normalizeEventData, type EventData, type EventRecord } from '../../lib/event-data';
 
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/your_gas_deploy_id/exec';
-
 const normalizeKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const getRecordValue = (record: EventRecord | undefined, candidates: string[]) => {
@@ -47,23 +45,22 @@ const includesTeam = (record: EventRecord, teamNumber: string) => {
 export default function TeamPage() {
   const params = useParams<{ teamId: string }>();
   const teamNumber = decodeURIComponent(String(params?.teamId ?? ''));
-  const apiUrl = process.env.NEXT_PUBLIC_GAS_API_URL || DEFAULT_GAS_URL;
+  const clientApiKey = process.env.NEXT_PUBLIC_CLIENT_API_KEY;
   const [data, setData] = useState<EventData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    if (!apiUrl || apiUrl.includes('your_gas_deploy_id')) {
-      return () => {
-        active = false;
-      };
-    }
-
     const fetchData = async () => {
       try {
-        const response = await fetch(apiUrl, { method: 'GET', redirect: 'follow' });
-        if (!response.ok) throw new Error(`無法取得賽事資料（HTTP ${response.status}）。`);
+        const response = await fetch('/api/status', {
+          headers: { 'x-client-key': clientApiKey || '' },
+        });
+        if (!response.ok) {
+          if (response.status === 401) throw new Error('401 Unauthorized: 金鑰不正確');
+          throw new Error(`無法取得賽事資料（HTTP ${response.status}）。`);
+        }
         const payload: unknown = await response.json();
         if (active) {
           setData(normalizeEventData(payload));
@@ -82,7 +79,7 @@ export default function TeamPage() {
     return () => {
       active = false;
     };
-  }, [apiUrl]);
+  }, [clientApiKey]);
 
   const ranking = useMemo(
     () => data?.rankings.find((row) => getTeamNumber(row) === teamNumber),
@@ -102,19 +99,6 @@ export default function TeamPage() {
   );
   const teamName = String(getRecordValue(ranking ?? {}, ['Team_Name', 'Team Name', 'Name', 'Nickname']) ?? '');
   const teamRank = getRecordValue(ranking ?? {}, ['Rank', 'Ranking', 'Position']);
-
-  if ((!apiUrl || apiUrl.includes('your_gas_deploy_id')) && !data) {
-    return (
-      <main className="dashboard-state">
-        <div className="state-card state-error">
-          <span className="state-kicker">資料來源尚未設定</span>
-          <h1>無法載入隊伍資料</h1>
-          <p>請先設定賽事資料來源，再查看隊伍檔案。</p>
-          <Link className="state-return" href="/">返回賽事總覽</Link>
-        </div>
-      </main>
-    );
-  }
 
   if (error && !data) {
     return (
